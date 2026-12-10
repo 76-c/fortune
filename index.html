@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>测一测你近期运势如何</title>
+<style>
+  :root{
+    --bg:#FFF8F0;
+    --ink:#5A4636;
+    --sub:#8A6F58;
+    --orange:#FF8A4C;
+    --orange2:#FFA94D;
+    --pink:#FFC9C4;
+    --yellow:#FFD98E;
+    --mint:#A8E0C5;
+    --line:#F3E4D3;
+    --card:#FFFFFF;
+    --grad:linear-gradient(135deg,#FFA94D 0%,#FF8A4C 100%);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+  html,body{background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;}
+  body{min-height:100vh;overflow-x:hidden;}
+  #app{max-width:430px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;}
+  .screen{display:none;flex-direction:column;min-height:100vh;animation:fadeIn .3s ease;}
+  .screen.active{display:flex;}
+  @keyframes fadeIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+  button{font-family:inherit;cursor:pointer;border:none;outline:none;}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:48px;padding:0 32px;border-radius:999px;font-size:16px;font-weight:700;background:var(--grad);color:#fff;box-shadow:0 8px 20px rgba(255,138,76,.28);transition:transform .12s ease;}
+  .btn:active{transform:scale(.96);}
+  .btn-ghost{background:#fff;color:var(--orange);border:1.5px solid #FFD9B8;box-shadow:none;font-weight:600;}
+
+  /* 封面 */
+  .cover-inner{padding:30px 24px 32px;display:flex;flex-direction:column;align-items:center;text-align:center;}
+  .main-title{font-size:clamp(25px,7.2vw,31px);font-weight:900;line-height:1.25;letter-spacing:.5px;color:var(--ink);margin-bottom:12px;}
+  .cover-sub{font-size:15px;color:var(--sub);line-height:1.6;margin-bottom:22px;}
+  .hero{width:100%;max-width:360px;height:auto;margin-bottom:26px;display:block;}
+  .cover-cta{margin-top:auto;width:100%;}
+  .cover-cta .btn{width:100%;height:52px;font-size:17px;}
+  .cover-meta{font-size:12px;color:#C0A88F;margin-top:14px;}
+
+  /* 答题 */
+  .quiz{flex:1;display:flex;flex-direction:column;}
+  .quiz-top{position:sticky;top:0;background:rgba(255,248,240,.94);backdrop-filter:blur(6px);z-index:10;padding:14px 20px 10px;border-bottom:1px solid var(--line);}
+  .quiz-top-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;}
+  .quiz-count{font-size:13px;font-weight:700;color:var(--orange);}
+  .quiz-dim{font-size:13px;font-weight:600;color:var(--ink);background:var(--yellow);padding:4px 12px;border-radius:999px;}
+  .bar-track{height:6px;background:#FFE9D2;border-radius:999px;overflow:hidden;}
+  .bar-fill{height:100%;background:var(--grad);border-radius:999px;transition:width .3s ease;}
+  .quiz-body{flex:1;padding:26px 24px 30px;display:flex;flex-direction:column;}
+  .q-badge{display:inline-block;align-self:flex-start;font-size:12px;font-weight:700;color:var(--orange);background:#FFE9D2;padding:4px 11px;border-radius:999px;margin-bottom:14px;}
+  .q-text{font-size:19px;line-height:1.6;font-weight:700;color:var(--ink);margin-bottom:26px;}
+  .opts{display:flex;flex-direction:column;gap:12px;flex:1;}
+  .opt{display:flex;align-items:center;gap:12px;padding:15px 16px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:15.5px;line-height:1.5;color:var(--ink);text-align:left;transition:all .15s ease;width:100%;box-shadow:0 2px 10px rgba(90,70,54,.05);}
+  .opt:active{transform:scale(.985);}
+  .opt .key{width:26px;height:26px;border-radius:50%;background:#FFF3E4;border:1px solid #FFD9B8;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:var(--orange);flex:0 0 auto;}
+  .opt.selected{background:#FFF0E0;border-color:var(--orange);box-shadow:0 6px 16px rgba(255,138,76,.18);}
+  .opt.selected .key{background:var(--grad);border-color:transparent;color:#fff;}
+  .opt.locked{pointer-events:none;}
+  .opt:not(.selected).locked{opacity:.55;}
+  .quiz-nav{display:flex;justify-content:space-between;align-items:center;padding:14px 24px 22px;}
+  .prev-btn{font-size:14px;font-weight:600;color:#B39B82;background:none;padding:8px 4px;}
+  .prev-btn:active{color:var(--orange);}
+
+  /* 结果 */
+  .result{padding:0 24px 30px;}
+  .result-head{text-align:center;padding:30px 0 6px;}
+  .result-head .label{font-size:13px;color:#B39B82;letter-spacing:2px;margin-bottom:10px;}
+  .type-name{font-size:30px;font-weight:900;color:var(--orange);margin-bottom:8px;}
+  .type-tag{font-size:14px;color:var(--sub);line-height:1.6;}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px 16px;margin-bottom:14px;box-shadow:0 4px 16px rgba(90,70,54,.06);}
+  .card h3{font-size:15px;font-weight:800;color:var(--ink);margin-bottom:12px;display:flex;align-items:center;gap:7px;}
+  .card h3 .ico{font-size:16px;}
+  .judge-text{font-size:15px;line-height:1.75;color:var(--ink);}
+
+  .dblock{margin-bottom:18px;}
+  .dblock:last-child{margin-bottom:0;}
+  .dblock-top{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:6px;}
+  .dblock-name{font-size:15px;font-weight:800;color:var(--ink);}
+  .dblock-score{font-size:18px;font-weight:900;color:var(--orange);}
+  .dblock-score small{font-size:12px;font-weight:600;color:#B39B82;}
+  .dblock-bar{height:11px;background:#FFF0E0;border-radius:999px;overflow:hidden;margin-bottom:8px;}
+  .dblock-fill{height:100%;background:var(--grad);border-radius:999px;transition:width .7s ease;}
+  .dblock-txt{font-size:13.5px;line-height:1.65;color:var(--sub);}
+  .dblock-txt b{color:var(--orange);font-weight:700;}
+
+  .tip-card{background:#FFFBF5;border:1px solid var(--line);border-radius:14px;padding:13px 14px;margin-bottom:11px;}
+  .tip-card:last-child{margin-bottom:0;}
+  .tip-head{display:flex;align-items:center;gap:7px;margin-bottom:7px;}
+  .tip-ico{font-size:16px;}
+  .tip-name{font-size:14px;font-weight:800;color:var(--ink);}
+  .tip-body{font-size:13.5px;line-height:1.7;color:var(--sub);}
+  .tip-body b{color:var(--orange);}
+
+  .result .btn{width:100%;margin-top:12px;height:50px;}
+
+  /* 分享弹窗 */
+  .modal{position:fixed;inset:0;background:rgba(60,40,25,.5);display:none;align-items:center;justify-content:center;z-index:100;padding:20px;}
+  .modal.active{display:flex;}
+  .modal-box{background:#fff;border-radius:20px;padding:18px;width:100%;max-width:340px;}
+  .modal-close{display:block;margin-left:auto;background:none;font-size:14px;color:#B39B82;padding:4px 8px;margin-bottom:8px;}
+  .share-card{background:var(--grad);border-radius:16px;padding:22px 20px;text-align:center;color:#fff;position:relative;overflow:hidden;}
+  .share-card .sc-title{font-size:14px;opacity:.95;letter-spacing:2px;margin-bottom:10px;}
+  .share-card .sc-type{font-size:30px;font-weight:900;margin-bottom:20px;}
+  .share-card .sc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;}
+  .share-card .sc-cell{background:rgba(255,255,255,.2);border-radius:12px;padding:10px 6px;}
+  .share-card .sc-cell .k{font-size:13px;opacity:.95;}
+  .share-card .sc-cell .v{font-size:26px;font-weight:900;margin-top:2px;}
+  .share-card .sc-say{font-size:14px;line-height:1.6;opacity:.97;}
+  .modal-save{width:100%;margin-top:14px;height:46px;}
+  .footer-note{text-align:center;font-size:11px;color:#C0A88F;margin-top:16px;line-height:1.6;}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- 封面 -->
+  <section class="screen active" id="cover">
+    <div class="cover-inner">
+      <h1 class="main-title">测一测你近期运势如何</h1>
+      <p class="cover-sub">看看最近的事业、财运、感情和健康状态</p>
+
+      <svg class="hero" viewBox="0 0 400 260" aria-hidden="true">
+        <g>
+          <circle cx="66" cy="58" r="26" fill="#FFB25E"/>
+          <g stroke="#FFB25E" stroke-width="4" stroke-linecap="round">
+            <line x1="66" y1="20" x2="66" y2="28"/><line x1="66" y1="88" x2="66" y2="96"/>
+            <line x1="28" y1="58" x2="36" y2="58"/><line x1="96" y1="58" x2="104" y2="58"/>
+            <line x1="39" y1="31" x2="45" y2="37"/><line x1="87" y1="79" x2="93" y2="85"/>
+            <line x1="87" y1="31" x2="93" y2="37"/><line x1="39" y1="79" x2="45" y2="85"/>
+          </g>
+        </g>
+        <g fill="#FFF0E0">
+          <ellipse cx="230" cy="64" rx="52" ry="24"/><ellipse cx="200" cy="56" rx="30" ry="18"/><ellipse cx="262" cy="56" rx="26" ry="16"/>
+        </g>
+        <g fill="#FFE3E8">
+          <ellipse cx="322" cy="122" rx="40" ry="18"/><ellipse cx="300" cy="116" rx="22" ry="13"/><ellipse cx="346" cy="116" rx="20" ry="12"/>
+        </g>
+        <ellipse cx="200" cy="240" rx="120" ry="12" fill="#FFE9C9"/>
+        <g>
+          <ellipse cx="180" cy="232" rx="62" ry="14" fill="#FFB25E"/>
+          <path d="M134 232 Q134 192 180 188 Q226 192 226 232 Z" fill="#FF8A4C"/>
+          <circle cx="180" cy="158" r="26" fill="#F9C6A8"/>
+          <path d="M156 154 Q160 132 180 128 Q200 132 204 154 Q192 142 180 142 Q168 142 156 154 Z" fill="#5A4A3A"/>
+          <circle cx="172" cy="160" r="2.6" fill="#5A4A3A"/>
+          <circle cx="188" cy="160" r="2.6" fill="#5A4A3A"/>
+          <path d="M174 168 Q180 173 186 168" stroke="#5A4A3A" stroke-width="2" fill="none" stroke-linecap="round"/>
+          <g>
+            <rect x="196" y="188" width="30" height="24" rx="6" fill="#FFF8F0" stroke="#FFD98E" stroke-width="2"/>
+            <path d="M226 192 Q236 194 226 200" fill="none" stroke="#FFD98E" stroke-width="2.5"/>
+            <g stroke="#FFC9C4" stroke-width="2.5" stroke-linecap="round">
+              <path d="M205 182 Q203 174 207 168"/><path d="M211 182 Q210 172 213 164"/>
+            </g>
+          </g>
+        </g>
+        <g fill="#FFD98E">
+          <circle cx="150" cy="82" r="4"/><circle cx="300" cy="60" r="4"/><circle cx="358" cy="182" r="3"/><circle cx="82" cy="132" r="3"/>
+        </g>
+        <g transform="translate(50,208)">
+          <circle cx="0" cy="0" r="6" fill="#FFC9C4"/><circle cx="0" cy="-8" r="6" fill="#FFC9C4"/>
+          <circle cx="8" cy="-4" r="6" fill="#FFC9C4"/><circle cx="-8" cy="-4" r="6" fill="#FFC9C4"/>
+          <circle cx="0" cy="-2" r="4" fill="#FFD98E"/>
+        </g>
+        <path d="M340 210 Q352 200 360 208 Q352 216 340 210 Z" fill="#A8E0C5"/>
+      </svg>
+
+      <div class="cover-cta"><button class="btn" id="startBtn">开始测试 →</button></div>
+      <p class="cover-meta">20 道题 · 4 个维度 · 约 2 分钟 · 仅供娱乐参考</p>
+    </div>
+  </section>
+
+  <!-- 答题 -->
+  <section class="screen" id="quiz">
+    <div class="quiz-top">
+      <div class="quiz-top-row">
+        <span class="quiz-count" id="quizCount">第 1 题 / 20</span>
+        <span class="quiz-dim" id="quizDim">事业运</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="barFill" style="width:0%"></div></div>
+    </div>
+    <div class="quiz-body">
+      <span class="q-badge" id="qBadge">量表题</span>
+      <h2 class="q-text" id="qText"></h2>
+      <div class="opts" id="opts"></div>
+    </div>
+    <div class="quiz-nav">
+      <button class="prev-btn" id="prevBtn" style="visibility:hidden">‹ 上一题</button>
+      <span style="width:1px"></span>
+    </div>
+  </section>
+
+  <!-- 结果 -->
+  <section class="screen" id="result">
+    <div class="result">
+      <div class="result-head">
+        <div class="label">你的近期运势</div>
+        <div class="type-name" id="typeName">稳步上升型</div>
+        <div class="type-tag" id="typeTag"></div>
+      </div>
+
+      <div class="card">
+        <h3><span class="ico">✨</span>核心解读</h3>
+        <p class="judge-text" id="judgeText"></p>
+      </div>
+
+      <div class="card">
+        <h3><span class="ico">📊</span>四维得分</h3>
+        <div id="dimBlocks"></div>
+      </div>
+
+      <div class="card">
+        <h3><span class="ico">💡</span>三张提示卡</h3>
+        <div id="tips"></div>
+      </div>
+
+      <button class="btn" id="shareBtn">生成分享卡</button>
+      <button class="btn btn-ghost" id="restartBtn">重新测试</button>
+      <p class="footer-note">结果只是对最近状态的一个小小参考<br>你的生活，永远由你自己做主</p>
+    </div>
+  </section>
+
+</div>
+
+<!-- 分享弹窗 -->
+<div class="modal" id="shareModal">
+  <div class="modal-box">
+    <button class="modal-close" id="modalClose">关闭 ✕</button>
+    <div class="share-card" id="shareCard"></div>
+    <button class="btn modal-save" id="saveImg">保存图片</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const STORE_KEY = 'fortune_buff_v1';
+  const SCENARIO_SCORES = [1, 2, 3.5, 5];
+  const LIKERT_LABELS = ['非常不符合','比较不符合','不确定','比较符合','非常符合'];
+  const LETTERS = ['A','B','C','D'];
+
+  const DIMS = [
+    { name:'事业运', icon:'💼' },
+    { name:'财运', icon:'💰' },
+    { name:'感情运', icon:'💗' },
+    { name:'健康运', icon:'🌿' }
+  ];
+
+  const TYPES = {
+    rising: { name:'稳步上升型', tag:'整体稳中向好，保持现在的节奏就很好。',
+      j:'最近你的整体状态稳中向好，事业、财运、感情、健康都在往好的方向走。别急着求快，把现在的节奏保持住，好运还会继续积累。',
+      say:'你正走在上升的路上，稳一点，前面还有好风景。' },
+    recharge: { name:'蓄力调整型', tag:'最近适合慢下来充电，养好状态再出发。',
+      j:'最近你有点累，各方面都在提醒你该慢下来充充电。这不是坏事，是把能量攒回来的阶段。先照顾好自己，后面自然会顺起来。',
+      say:'别急着赶路，好好休息也是往前走的一种方式。' },
+    watch: { name:'机遇观察型', tag:'机会不少，先看清楚再出手。',
+      j:'眼下你的机会和变数都不少，但还没到立刻出手的时候。多观察、多准备，等更合适的时机再发力，能走得更稳。',
+      say:'好机会正在靠近，你现在要做的，是把它看清楚。' },
+    balanced: { name:'平衡发展型', tag:'各方面均衡，适合稳扎稳打。',
+      j:'最近你的各方面都比较均衡，没有明显的短板，也没有太大的波动。这是难得的好状态，适合稳扎稳打、全面发展。',
+      say:'平衡就是最好的状态，照着现在的节奏稳稳走下去。' }
+  };
+
+  const DIM_COPY = {
+    '事业运': {
+      high:{ j:'最近事业/学业势头不错，方向清楚，行动也跟得上。', tip:'趁状态好，把重要的事往前推一推，能出成果。' },
+      mid:{ j:'事业运平稳，有些进展，也偶尔会卡一下。', tip:'把大目标拆成小步骤，每天推进一点点。' },
+      low:{ j:'最近在事业/学业上有点疲惫或迷茫。', tip:'先别急着赶进度，停下来理一理方向。' }
+    },
+    '财运': {
+      high:{ j:'最近收支比较稳，消费也理性。', tip:'顺手做个简单记账，让好习惯继续。' },
+      mid:{ j:'财运平稳，偶尔会有冲动消费。', tip:'大额支出前，先放一晚上再决定。' },
+      low:{ j:'最近花销有点没控制住，或对钱不太有底。', tip:'先记一周账，看清钱都花在哪。' }
+    },
+    '感情运': {
+      high:{ j:'最近关系滋养，人际温暖。', tip:'多主动表达关心，把这份温暖延续下去。' },
+      mid:{ j:'感情运平稳，偶尔有点小别扭。', tip:'有误会及时说开，别让小事积压。' },
+      low:{ j:'最近在关系里有点孤单或别扭。', tip:'试着主动约一个想见的人聊聊。' }
+    },
+    '健康运': {
+      high:{ j:'最近身体状态不错，作息也规律。', tip:'继续保持，别突然打破好节奏。' },
+      mid:{ j:'健康运平稳，偶尔会觉得累。', tip:'累了就早点睡，别硬扛。' },
+      low:{ j:'最近身体在提醒你该休息了。', tip:'从今晚早点睡开始，给身体放个假。' }
+    }
+  };
+
+  // d 维度索引(0事业 1财运 2感情 3健康)；t: s=量表 c=情景
+  const QUESTIONS = [
+    // 1-12 量表（四维穿插，每维3题）
+    { d:0, t:'s', q:'最近一个月，我在工作或学习上总体挺顺，有在稳步推进。' },
+    { d:1, t:'s', q:'最近我的花销基本在可控范围内。' },
+    { d:2, t:'s', q:'最近我和身边人相处得挺融洽，没太大矛盾。' },
+    { d:3, t:'s', q:'最近一个月，我的睡眠整体还不错。' },
+    { d:0, t:'s', q:'最近我对自己的目标方向比较清楚，不觉得迷茫。' },
+    { d:1, t:'s', q:'最近我对自己的收支情况心里有数，不太会乱花钱。' },
+    { d:2, t:'s', q:'最近有人愿意听我说话，我也愿意主动关心别人。' },
+    { d:3, t:'s', q:'最近我的精力和体力都还行，不太容易累。' },
+    { d:0, t:'s', q:'最近我做的事，大多能看到进展或得到认可。' },
+    { d:1, t:'s', q:'最近我有意识地存钱或规划用钱。' },
+    { d:2, t:'s', q:'最近我的情绪比较稳定，没怎么因为关系的事烦心。' },
+    { d:3, t:'s', q:'最近我有在注意饮食、作息或运动。' },
+    // 13-20 情景（四维穿插，每维2题）
+    { d:0, t:'c', q:'最近工作上遇到一个有点棘手的任务。你的状态更接近：', o:['觉得很烦，能拖就拖，不太想碰。','有点压力，但还是硬着头皮做。','先理清思路，一步步推进。','当成一次机会，干劲十足地投入。'] },
+    { d:1, t:'c', q:'看到一件很喜欢但有点贵、也不是必需的东西。你会：', o:['先买了再说，开心最重要。','犹豫一下，最后还是买了。','想想值不值，可能等等再决定。','理性判断，不冲动，该省就省。'] },
+    { d:2, t:'c', q:'最近和一个朋友或家人发生了点小误会。你会：', o:['冷战，等对方先低头。','心里别扭，但不知道怎么说。','找机会主动聊聊，把话说开。','及时沟通，误会很快化解。'] },
+    { d:3, t:'c', q:'最近感觉有点疲惫时，你会：', o:['硬扛，该干嘛干嘛，不理它。','继续熬夜，靠咖啡撑着。','适当休息，早点睡补一补。','主动调整作息，认真照顾身体。'] },
+    { d:0, t:'c', q:'关于接下来的工作或学习安排，你现在的心态：', o:['没什么想法，走一步看一步。','有点担心，怕自己做不好。','大致有计划，比较安心。','目标清晰，充满期待。'] },
+    { d:1, t:'c', q:'最近朋友约你参加一个需要花钱的活动。你会：', o:['不考虑预算，先答应。','有点心疼，但不好意思拒绝。','先看看大概要花多少再定。','结合自己的预算，量力而行。'] },
+    { d:2, t:'c', q:'关于最近的感情或人际状态：', o:['有点孤单，感觉没人理解我。','一般般，偶尔会觉得空。','有几个聊得来的人，挺温暖。','关系很滋养，被理解也被支持。'] },
+    { d:3, t:'c', q:'关于最近的作息和运动：', o:['基本没规律，也不怎么动。','偶尔想动，但坚持不下来。','有意识地维持基本作息。','规律作息，也保持一定运动。'] }
+  ];
+
+  let state = { answers: new Array(20).fill(null), finished:false };
+  let current = -1;
+  let advancing = false;
+  let shareData = null;
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORE_KEY);
+      if(raw){
+        const s = JSON.parse(raw);
+        if(Array.isArray(s.answers) && s.answers.length === 20){
+          state.answers = s.answers.map(v => (v==null?null:v));
+          state.finished = !!s.finished;
+        }
+      }
+    }catch(e){}
+  }
+  function saveState(){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(state)); }catch(e){} }
+  function clearState(){ try{ localStorage.removeItem(STORE_KEY); }catch(e){} }
+  function firstUnanswered(){ for(let i=0;i<20;i++){ if(state.answers[i]==null) return i; } return -1; }
+  function show(id){ ['cover','quiz','result'].forEach(s => document.getElementById(s).classList.toggle('active', s===id)); window.scrollTo(0,0); }
+
+  function renderQuestion(i){
+    current = i; advancing = false;
+    const q = QUESTIONS[i]; const dim = DIMS[q.d];
+    document.getElementById('quizCount').textContent = '第 ' + (i+1) + ' 题 / 20';
+    document.getElementById('quizDim').textContent = dim.name;
+    const answered = state.answers.filter(a => a!=null).length;
+    document.getElementById('barFill').style.width = (answered/20*100) + '%';
+    document.getElementById('qBadge').textContent = q.t==='c' ? '情景题 · '+dim.name : '量表题 · '+dim.name;
+    document.getElementById('qText').textContent = q.q;
+    document.getElementById('prevBtn').style.visibility = i>0 ? 'visible' : 'hidden';
+    const box = document.getElementById('opts');
+    box.innerHTML = '';
+    if(q.t==='s'){
+      LIKERT_LABELS.forEach((label, idx) => {
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.innerHTML = '<span class="key">'+(idx+1)+'</span><span>'+label+'</span>';
+        b.addEventListener('click', () => selectOption(i, idx+1));
+        if(state.answers[i] === idx+1) b.classList.add('selected','locked');
+        box.appendChild(b);
+      });
+    } else {
+      q.o.forEach((txt, idx) => {
+        const b = document.createElement('button');
+        b.className = 'opt';
+        b.innerHTML = '<span class="key">'+LETTERS[idx]+'</span><span>'+txt+'</span>';
+        b.addEventListener('click', () => selectOption(i, idx));
+        if(state.answers[i] === idx) b.classList.add('selected','locked');
+        box.appendChild(b);
+      });
+    }
+  }
+
+  function selectOption(i, val){
+    if(advancing || state.answers[i] != null) return;
+    advancing = true;
+    state.answers[i] = val; saveState();
+    const opts = document.querySelectorAll('#opts .opt');
+    opts.forEach((b, idx) => {
+      b.classList.add('locked');
+      const isSel = QUESTIONS[i].t==='s' ? (idx+1===val) : (idx===val);
+      b.classList.toggle('selected', isSel);
+    });
+    setTimeout(() => { if(i === 19){ finish(); } else { renderQuestion(i+1); } }, 340);
+  }
+
+  function tierKey(s){ return s >= 70 ? 'high' : s < 45 ? 'low' : 'mid'; }
+
+  function compute(){
+    const raw = [0,0,0,0];
+    QUESTIONS.forEach((q, i) => {
+      const v = state.answers[i];
+      if(v==null) return;
+      raw[q.d] += (q.t==='s' ? v : SCENARIO_SCORES[v]);
+    });
+    const scores = raw.map(r => Math.round((r - 5) / 20 * 100));
+    return scores;
+  }
+
+  function classify(scores){
+    const avg = Math.round((scores[0]+scores[1]+scores[2]+scores[3])/4);
+    const spread = Math.max(...scores) - Math.min(...scores);
+    if(avg >= 68) return 'rising';
+    if(avg < 48) return 'recharge';
+    if(spread <= 10) return 'balanced';
+    return 'watch';
+  }
+
+  function finish(){ state.finished = true; saveState(); renderResult(); }
+
+  function renderResult(){
+    const scores = compute();
+    const tkey = classify(scores);
+    const t = TYPES[tkey];
+    document.getElementById('typeName').textContent = t.name;
+    document.getElementById('typeTag').textContent = t.tag;
+    document.getElementById('judgeText').textContent = t.j;
+
+    document.getElementById('dimBlocks').innerHTML = scores.map((s, di) => {
+      const d = DIMS[di]; const c = DIM_COPY[d.name][tierKey(s)];
+      return '<div class="dblock"><div class="dblock-top"><span class="dblock-name">'+d.icon+' '+d.name+'</span><span class="dblock-score">'+s+'<small> 分</small></span></div>'+
+        '<div class="dblock-bar"><div class="dblock-fill" style="width:'+s+'%"></div></div>'+
+        '<p class="dblock-txt">'+c.j+' <b>建议：</b>'+c.tip+'</p></div>';
+    }).join('');
+
+    const maxI = scores.indexOf(Math.max(...scores));
+    const minI = scores.indexOf(Math.min(...scores));
+    document.getElementById('tips').innerHTML =
+      '<div class="tip-card"><div class="tip-head"><span class="tip-ico">🍀</span><span class="tip-name">开运建议</span></div>'+
+      '<div class="tip-body">你最近的「<b>'+DIMS[maxI].name+'</b>」势头最好，趁这股劲多推一把——'+DIM_COPY[DIMS[maxI].name][tierKey(scores[maxI])].tip+'</div></div>'+
+      '<div class="tip-card"><div class="tip-head"><span class="tip-ico">⚠️</span><span class="tip-name">避坑提醒</span></div>'+
+      '<div class="tip-body">「<b>'+DIMS[minI].name+'</b>」最近有点薄弱，多留个心眼——'+DIM_COPY[DIMS[minI].name][tierKey(scores[minI])].tip+'</div></div>'+
+      '<div class="tip-card"><div class="tip-head"><span class="tip-ico">🔋</span><span class="tip-name">能量提升小练习</span></div>'+
+      '<div class="tip-body">① 深呼吸三次，把肩膀放松下来；② 写下今天最值得开心的三件小事；③ 睡前把手机放远一点，早点睡。</div></div>';
+
+    shareData = { tkey, scores };
+    show('result');
+  }
+
+  function renderShareCard(){
+    const t = TYPES[shareData.tkey];
+    const s = shareData.scores;
+    document.getElementById('shareCard').innerHTML =
+      '<div class="sc-title">我的近期运势</div>'+
+      '<div class="sc-type">'+t.name+'</div>'+
+      '<div class="sc-grid">'+
+        DIMS.map((d, di) => '<div class="sc-cell"><div class="k">'+d.name+'</div><div class="v">'+s[di]+'</div></div>').join('')+
+      '</div>'+
+      '<div class="sc-say">“'+t.say+'”</div>';
+  }
+
+  function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines){
+    const chars = text.split('');
+    let lines = [], line = '';
+    for(const ch of chars){
+      if(ctx.measureText(line + ch).width > maxWidth){ lines.push(line); line = ch; if(lines.length === maxLines) break; }
+      else line += ch;
+    }
+    if(lines.length < maxLines) lines.push(line);
+    return lines;
+  }
+
+  function drawShareCard(){
+    const t = TYPES[shareData.tkey]; const s = shareData.scores;
+    const W = 640, H = 1000;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const ctx = c.getContext('2d');
+    const g = ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,'#FFF6EC'); g.addColorStop(1,'#FFDDB6');
+    ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+    // 装饰太阳与圆点
+    ctx.fillStyle = 'rgba(255,178,94,.9)';
+    ctx.beginPath(); ctx.arc(560,110,54,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,217,142,.85)';
+    [[70,170,7],[120,880,6],[520,820,6],[90,420,5],[560,260,5]].forEach(p => { ctx.beginPath(); ctx.arc(p[0],p[1],p[2],0,Math.PI*2); ctx.fill(); });
+    // 标题
+    ctx.fillStyle = '#B07A4A'; ctx.font = '600 30px "PingFang SC","Microsoft YaHei",sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('我的近期运势', W/2, 130);
+    // 类型
+    ctx.fillStyle = '#FF7A3C'; ctx.font = '900 68px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText(t.name, W/2, 225);
+    // 四维得分 2x2
+    const cellW = 250, cellH = 130, gap = 20, top = 290, left = (W - cellW*2 - gap)/2;
+    ctx.font = '700 30px "PingFang SC","Microsoft YaHei",sans-serif';
+    DIMS.forEach((d, di) => {
+      const col = di % 2, row = Math.floor(di/2);
+      const x = left + col*(cellW+gap), y = top + row*(cellH+gap);
+      ctx.fillStyle = 'rgba(255,255,255,.75)';
+      roundRect(ctx, x, y, cellW, cellH, 18); ctx.fill();
+      ctx.strokeStyle = '#FFE0C0'; ctx.lineWidth = 2; roundRect(ctx, x, y, cellW, cellH, 18); ctx.stroke();
+      ctx.fillStyle = '#8A6F58'; ctx.font = '600 28px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.fillText(d.name, x+cellW/2, y+52);
+      ctx.fillStyle = '#FF7A3C'; ctx.font = '900 52px "PingFang SC","Microsoft YaHei",sans-serif';
+      ctx.fillText(s[di] + '', x+cellW/2, y+108);
+    });
+    // 鼓励语
+    ctx.fillStyle = '#5A4636'; ctx.font = '700 32px "PingFang SC","Microsoft YaHei",sans-serif';
+    const sayY = top + (cellH+gap)*2 + 50;
+    const lines = wrapText(ctx, '“'+t.say+'”', W/2, sayY, W-100, 46, 2);
+    lines.forEach((ln, i) => ctx.fillText(ln, W/2, sayY + i*46));
+    // 页脚
+    ctx.fillStyle = '#C08A5E'; ctx.font = '400 24px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.fillText('测一测你的近期运势', W/2, H-60);
+    return c;
+  }
+  function roundRect(ctx, x, y, w, h, r){
+    ctx.beginPath();
+    ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
+  }
+
+  function restart(){ clearState(); state = { answers:new Array(20).fill(null), finished:false }; show('cover'); }
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    if(state.finished){ renderResult(); return; }
+    const i = firstUnanswered();
+    renderQuestion(i < 0 ? 0 : i);
+    show('quiz');
+  });
+  document.getElementById('prevBtn').addEventListener('click', () => { if(current > 0) renderQuestion(current-1); });
+  document.getElementById('restartBtn').addEventListener('click', restart);
+  document.getElementById('shareBtn').addEventListener('click', () => { renderShareCard(); document.getElementById('shareModal').classList.add('active'); });
+  document.getElementById('modalClose').addEventListener('click', () => document.getElementById('shareModal').classList.remove('active'));
+  document.getElementById('saveImg').addEventListener('click', () => {
+    const c = drawShareCard();
+    const a = document.createElement('a');
+    a.download = '我的近期运势.png';
+    a.href = c.toDataURL('image/png');
+    a.click();
+  });
+
+  loadState();
+  // 预览截图辅助：仅当 URL 带 ?shot= 参数时生效
+  const shotParam = new URLSearchParams(location.search).get('shot');
+  if(shotParam === 'q1'){ show('quiz'); renderQuestion(0); }
+  else if(shotParam === 'result'){ state.answers = new Array(20).fill(3); state.finished = true; renderResult(); }
+  else if(state.finished){ renderResult(); }
+})();
+</script>
+</body>
+</html>
